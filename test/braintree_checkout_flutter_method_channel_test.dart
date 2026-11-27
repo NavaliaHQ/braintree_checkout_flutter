@@ -12,55 +12,59 @@ import 'factories/paypal_request_factory.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('should send checkout payload when platform is iOS', () async {
-    final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
-    final checkoutRequest = PayPalCheckoutRequestFactory.create(
-      userAuthenticationEmail: 'buyer@example.com',
-    );
-    final calls = <MethodCall>[];
-    usePlatform(TargetPlatform.iOS);
-    mockChannel(checkoutChannel, (call) async {
-      calls.add(call);
-      return jsonEncode(PayPalAccountNonceFactory.json());
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    test('should send checkout payload on $platform', () async {
+      final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
+      final checkoutRequest = PayPalCheckoutRequestFactory.create(
+        userAuthenticationEmail: 'buyer@example.com',
+      );
+      final calls = <MethodCall>[];
+      usePlatform(platform);
+      mockChannel(checkoutChannel, (call) async {
+        calls.add(call);
+        return jsonEncode(PayPalAccountNonceFactory.json());
+      });
+      final checkoutNonce = await checkoutChannel.paypalCheckoutPayment(
+        checkoutRequest,
+      );
+      expect(checkoutNonce?.nonce, 'test-nonce');
+      expect(calls.single.method, 'paypalCheckoutPayment');
+      expect(
+        (calls.single.arguments as Map)['userAuthenticationEmail'],
+        'buyer@example.com',
+      );
+      expect(calls.single.arguments, checkoutRequest.toJson());
+      expect((calls.single.arguments as Map)['enablePayPalAppSwitch'], true);
     });
-    final checkoutNonce = await checkoutChannel.paypalCheckoutPayment(
-      checkoutRequest,
-    );
-    expect(checkoutNonce?.nonce, 'test-nonce');
-    expect(calls.single.method, 'paypalCheckoutPayment');
-    expect(
-      (calls.single.arguments as Map)['userAuthenticationEmail'],
-      'buyer@example.com',
-    );
-    expect(calls.single.arguments, checkoutRequest.toJson());
-    expect((calls.single.arguments as Map)['enablePayPalAppSwitch'], true);
-  });
 
-  test('should forward disabled App Switch and return link on iOS', () async {
-    final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
-    usePlatform(TargetPlatform.iOS);
-    MethodCall? captured;
-    mockChannel(checkoutChannel, (call) async {
-      captured = call;
-      return jsonEncode(PayPalAccountNonceFactory.json());
-    });
-    await checkoutChannel.paypalCheckoutPayment(
-      PayPalCheckoutRequestFactory.create(
-        enablePayPalAppSwitch: false,
-        universalLink: 'https://merchant.example/paypal',
-      ),
+    test(
+      'should forward disabled App Switch and return link on $platform',
+      () async {
+        final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
+        usePlatform(platform);
+        MethodCall? captured;
+        mockChannel(checkoutChannel, (call) async {
+          captured = call;
+          return jsonEncode(PayPalAccountNonceFactory.json());
+        });
+        await checkoutChannel.paypalCheckoutPayment(
+          PayPalCheckoutRequestFactory.create(
+            enablePayPalAppSwitch: false,
+            universalLink: 'https://merchant.example/paypal',
+          ),
+        );
+        expect((captured!.arguments as Map)['enablePayPalAppSwitch'], false);
+        expect(
+          (captured!.arguments as Map)['universalLink'],
+          'https://merchant.example/paypal',
+        );
+      },
     );
-    expect((captured!.arguments as Map)['enablePayPalAppSwitch'], false);
-    expect(
-      (captured!.arguments as Map)['universalLink'],
-      'https://merchant.example/paypal',
-    );
-  });
-
+  }
   test('should avoid native invocation when platform is unsupported', () async {
     final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
     var invocationCount = 0;
-    usePlatform(TargetPlatform.android);
+    usePlatform(TargetPlatform.linux);
     mockChannel(checkoutChannel, (call) async {
       invocationCount++;
       return null;
@@ -80,83 +84,97 @@ void main() {
     expect(invocationCount, 0);
   });
 
-  test('should avoid native invocation when request is invalid', () async {
-    final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
-    var invocationCount = 0;
-    usePlatform(TargetPlatform.iOS);
-    mockChannel(checkoutChannel, (call) async {
-      invocationCount++;
-      return null;
-    });
-    await expectLater(
-      checkoutChannel.paypalCheckoutPayment(
-        PayPalCheckoutRequestFactory.create(amount: '-1'),
-      ),
-      throwsA(
-        isA<PlatformException>().having(
-          (error) => error.code,
-          'code',
-          'invalid_arguments',
-        ),
-      ),
-    );
-    expect(invocationCount, 0);
-  });
-
-  for (final response in <Object?>[
-    null,
-    '{',
-    '[]',
-    '{}',
-    'null',
-    42,
-    jsonEncode({...PayPalAccountNonceFactory.json(), 'nonce': ''}),
-    jsonEncode({...PayPalAccountNonceFactory.json(), 'nonce': ' '}),
-    jsonEncode({...PayPalAccountNonceFactory.json(), 'isDefault': 'false'}),
-  ]) {
-    test('should report error when native response is $response', () async {
-      final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
-      usePlatform(TargetPlatform.iOS);
-      mockChannel(checkoutChannel, (call) async => response);
-      await expectLater(
-        checkoutChannel.paypalCheckoutPayment(
-          PayPalCheckoutRequestFactory.create(),
-        ),
-        throwsA(
-          isA<PlatformException>().having(
-            (error) => error.code,
-            'code',
-            'error',
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    test(
+      'should avoid native invocation when request is invalid on $platform',
+      () async {
+        final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
+        var invocationCount = 0;
+        usePlatform(platform);
+        mockChannel(checkoutChannel, (call) async {
+          invocationCount++;
+          return null;
+        });
+        await expectLater(
+          checkoutChannel.paypalCheckoutPayment(
+            PayPalCheckoutRequestFactory.create(amount: '-1'),
           ),
-        ),
-      );
-    });
-  }
+          throwsA(
+            isA<PlatformException>().having(
+              (error) => error.code,
+              'code',
+              'invalid_arguments',
+            ),
+          ),
+        );
+        expect(invocationCount, 0);
+      },
+    );
 
-  for (final code in [
-    'canceled',
-    'error',
-    'payment_in_progress',
-    'invalid_arguments',
-  ]) {
-    test('should preserve error code when native returns $code', () async {
-      final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
-      usePlatform(TargetPlatform.iOS);
-      mockChannel(
-        checkoutChannel,
-        (call) async => throw PlatformException(code: code),
+    for (final response in <Object?>[
+      null,
+      '{',
+      '[]',
+      '{}',
+      'null',
+      42,
+      jsonEncode({...PayPalAccountNonceFactory.json(), 'nonce': ''}),
+      jsonEncode({...PayPalAccountNonceFactory.json(), 'nonce': ' '}),
+      jsonEncode({...PayPalAccountNonceFactory.json(), 'isDefault': 'false'}),
+    ]) {
+      test(
+        'should report error when native response is $response on $platform',
+        () async {
+          final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
+          usePlatform(platform);
+          mockChannel(checkoutChannel, (call) async => response);
+          await expectLater(
+            checkoutChannel.paypalCheckoutPayment(
+              PayPalCheckoutRequestFactory.create(),
+            ),
+            throwsA(
+              isA<PlatformException>().having(
+                (error) => error.code,
+                'code',
+                'error',
+              ),
+            ),
+          );
+        },
       );
-      await expectLater(
-        checkoutChannel.paypalCheckoutPayment(
-          PayPalCheckoutRequestFactory.create(),
-        ),
-        throwsA(
-          isA<PlatformException>().having((error) => error.code, 'code', code),
-        ),
-      );
-    });
-  }
+    }
 
+    for (final code in [
+      'canceled',
+      'error',
+      'payment_in_progress',
+      'invalid_arguments',
+    ]) {
+      test(
+        'should preserve error code when native returns $code on $platform',
+        () async {
+          final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
+          usePlatform(platform);
+          mockChannel(
+            checkoutChannel,
+            (call) async => throw PlatformException(code: code),
+          );
+          await expectLater(
+            checkoutChannel.paypalCheckoutPayment(
+              PayPalCheckoutRequestFactory.create(),
+            ),
+            throwsA(
+              isA<PlatformException>().having(
+                (error) => error.code,
+                'code',
+                code,
+              ),
+            ),
+          );
+        },
+      );
+    }
+  }
   test('should preserve legacy wire contract when using vault alias', () async {
     final checkoutChannel = MethodChannelBraintreeCheckoutFlutter();
     final vaultRequest = PayPalRequestFactory.create();

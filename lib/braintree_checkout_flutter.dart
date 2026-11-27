@@ -30,7 +30,7 @@ class BraintreeCheckoutFlutter {
   Future<PayPalAccountNonce?> paypalVaultPayment(PayPalRequest request) =>
       BraintreeCheckoutFlutterPlatform.instance.paypalVaultPayment(request);
 
-  /// Approves a one-time PayPal payment on iOS without a billing agreement.
+  /// Approves a one-time PayPal payment on iOS and Android without a billing agreement.
   /// Send the returned nonce to your server to create the transaction.
   /// Cancellation throws a PlatformException with code `canceled`.
   Future<PayPalAccountNonce?> paypalCheckoutPayment(

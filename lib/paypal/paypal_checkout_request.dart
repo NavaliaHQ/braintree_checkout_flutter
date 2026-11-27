@@ -4,7 +4,7 @@ enum PayPalCheckoutIntent { authorize, sale, order }
 /// The call to action displayed in the PayPal approval session.
 enum PayPalCheckoutUserAction { none, payNow }
 
-/// Options for an iOS PayPal one-time checkout, without a billing agreement.
+/// Options for a PayPal one-time checkout on iOS and Android, without a billing agreement.
 class PayPalCheckoutRequest {
   const PayPalCheckoutRequest({
     required this.token,
@@ -21,18 +21,19 @@ class PayPalCheckoutRequest {
 
   final String token;
 
-  /// Attempts PayPal App Switch on iOS when configured and available.
+  /// Attempts PayPal App Switch when configured and available.
   /// Otherwise uses the existing web authentication session.
   final bool enablePayPalAppSwitch;
 
-  /// HTTPS return link configured with Associated Domains and Braintree.
+  /// HTTPS return link configured with Associated Domains (iOS) or App Links
+  /// (Android), and Braintree. Android uses this exact URL without a suffix.
   /// Missing or unusable links fall back to web authentication.
   final String? universalLink;
 
   /// Buyer email forwarded to Braintree for authentication.
-  /// Supply it for the App Switch integration documented by SDK 6.30.0.
-  /// Optional for compatibility with existing checkout calls; must not be blank.
-  /// Omitting it does not guarantee App Switch eligibility.
+  /// Optional for App Switch on iOS and Android; supply it when available.
+  /// If supplied, it must not be blank. Omitting it does not guarantee
+  /// App Switch eligibility.
   final String? userAuthenticationEmail;
 
   /// Decimal amount, with up to seven integer digits and zero or two decimals.
