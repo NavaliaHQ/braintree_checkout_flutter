@@ -130,10 +130,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
               onPressed:
                   !_isPayPalInProgress &&
                       !kIsWeb &&
-                      defaultTargetPlatform == TargetPlatform.iOS
+                      (defaultTargetPlatform == TargetPlatform.iOS ||
+                          defaultTargetPlatform == TargetPlatform.android)
                   ? () => _startPayPalFlow(oneTimeCheckout: true)
                   : null,
-              child: const Text('PayPal One-Time Checkout (iOS)'),
+              child: const Text('PayPal One-Time Checkout'),
             ),
             const SizedBox(height: 12),
             ElevatedButton(

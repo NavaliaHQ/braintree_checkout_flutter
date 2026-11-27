@@ -3,7 +3,7 @@
 
 A Flutter plugin that enables seamless **PayPal**, **Venmo** and **Card** payments using **Braintree**, with support for native mobile experiences and device data collection for fraud prevention.
 
-**PayPal supports Vault on iOS/Android and One-Time Checkout (OTC) on iOS.** Both return a nonce: your server must create the transaction. Checkout approval does not automatically capture funds.
+**PayPal supports Vault on iOS/Android and One-Time Checkout (OTC) on iOS/Android.** Both return a nonce: your server must create the transaction. Checkout approval does not automatically capture funds.
 
 ## Features
 
@@ -18,7 +18,7 @@ A Flutter plugin that enables seamless **PayPal**, **Venmo** and **Card** paymen
 | Feature              | Android | iOS |
 |----------------------|:-------:|:---:|
 | PayPal Vault         |   ✅    | ✅  |
-| PayPal OTC           |   —     | ✅  |
+| PayPal OTC           |   ✅    | ✅  |
 | Venmo Vault          |   ✅    | ✅  |
 | Card Vault           |   ✅    | ✅  |
 | 3D Secure            |   ✅    | ✅  |
@@ -87,10 +87,10 @@ final checkout = BraintreeCheckoutFlutter();
 The consumer explicitly selects the method. No flow is chosen from the amount,
 platform or token, and Checkout never falls back to Vault after an error.
 If your app uses a rollout flag, call Checkout only when the flag is enabled and
-the platform is iOS; otherwise explicitly select Vault. Keep that decision in
+the platform is iOS or Android; otherwise explicitly select Vault. Keep that decision in
 your app. Do not retry a canceled or failed Checkout as Vault automatically.
 
-### PayPal One-Time Checkout (iOS)
+### PayPal One-Time Checkout (iOS and Android)
 
 ```dart
 import 'package:flutter/services.dart';
@@ -132,9 +132,9 @@ merchant account; even `sale`/`payNow` still requires your backend transaction.
 
 This version uses Braintree 6.30.0 on iOS 14+, through CocoaPods or SPM.
 Shipping collection, Pay Later and Checkout with Vault are not enabled.
-A billing agreement is never requested. Android Checkout remains unsupported.
+A billing agreement is never requested. Android uses Braintree PayPal 5.10.0.
 
-#### PayPal App Switch (iOS Checkout only)
+#### PayPal App Switch (iOS Checkout)
 
 `PayPalCheckoutRequest.enablePayPalAppSwitch` defaults to `true`. To enable
 App Switch, pass your configured HTTPS `universalLink` and complete the native
@@ -180,6 +180,74 @@ the existing `none` (Continue) default is unchanged. Validate on a physical
 device with the PayPal app and a configured merchant return domain. See the
 [Braintree iOS v6 App Switch guide](https://developer.paypal.com/braintree/docs/guides/paypal/app-switch/ios/v6).
 These options affect only `paypalCheckoutPayment`; Vault and Venmo are unchanged.
+
+#### PayPal App Switch (Android Checkout)
+
+Android uses the same `PayPalCheckoutRequest` fields, defaults, validation and
+result/error contract as iOS. `sale` maps to `SALE`, `authorize` to `AUTHORIZE`,
+`order` to `ORDER`, and `payNow` to `USER_ACTION_COMMIT`. It does not request a
+billing agreement, shipping collection or Pay Later.
+
+Pass your Android HTTPS App Link in `universalLink` (the existing cross-platform
+field). Supply `userAuthenticationEmail` when available. The link is passed to
+Braintree exactly as supplied, without the legacy Vault `.paypal` suffix. Use a dedicated path,
+for example `https://your-domain.example/paypal-checkout`. If each platform uses
+a different domain/path, select the appropriate URL in the consumer app.
+
+Configure the **consumer Android app**:
+
+1. Host `https://your-domain.example/.well-known/assetlinks.json` with your app's
+   application ID and signing certificate SHA-256 fingerprint. Include the
+   certificate used by the installed build (including Play App Signing).
+2. Merge this App Link filter into the plugin's Checkout Activity in your app's
+   `AndroidManifest.xml`, replacing the example domain and path:
+
+```xml
+<activity android:name="io.navalia.braintree_checkout_flutter.PayPalCheckoutActivity">
+    <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https"
+              android:host="your-domain.example"
+              android:pathPrefix="/paypal-checkout" />
+    </intent-filter>
+</activity>
+```
+
+3. Register the return App Link in the Braintree Control Panel. Allow the base
+   path and its SDK return suffixes; do not register this path on another Activity.
+4. Verify Android's **Open supported links** setting and domain association on
+   the device. The plugin already declares PayPal package visibility and the
+   `${applicationId}.paypal.checkout` custom scheme for browser fallback. No
+   custom scheme field is required for OTC; existing Vault return settings are
+   independent.
+
+Missing/invalid `universalLink`, `enablePayPalAppSwitch: false`, app
+unavailability or ineligibility use the SDK's browser experience. Android
+PayPal SDK 5.10.0 allows App Switch without a buyer email. The SDK controls
+switching/fallback; payment failures and cancellation are returned without
+restarting Checkout or attempting Vault.
+
+Android only uses the HTTPS link when the base URL and the SDK success/cancel
+URLs resolve to `PayPalCheckoutActivity`. A link handled by the Flutter
+`MainActivity` (for example a generic `/order` route) is not a valid Checkout
+return route: bringing a `singleTask` host to the foreground can destroy the
+Checkout Activity before it returns the nonce. Such links use the dedicated
+browser fallback instead. With `enablePayPalAppSwitch: false`, the supplied
+Universal Link is ignored, matching iOS. To use App Switch, enable it and
+configure a dedicated verified Checkout App Link as described above.
+
+The flow survives Activity recreation and consumes each callback once. Pending
+browser return state is saved; an interrupted authorization/tokenization after
+process death is reported as an error instead of replaying the payment. Flutter
+callers cannot resume a Future across process death.
+
+Validate on a physical device with an eligible merchant and buyer: approval in
+PayPal, browser fallback, explicit cancel, Back, disabled supported links,
+rotation/recreation and repeated taps. Native unit tests do not validate domain
+ownership or real PayPal eligibility. See the
+[Braintree Android v5 App Switch guide](https://developer.paypal.com/braintree/docs/guides/paypal/features/app-switch/android/v5/).
 
 | OTC error code | Meaning |
 | --- | --- |
