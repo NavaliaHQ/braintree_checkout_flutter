@@ -63,19 +63,20 @@ android {
 
     dependencies {
         implementation("com.braintreepayments.api:venmo:5.8.0")
-        implementation("com.braintreepayments.api:paypal:5.8.0")
+        implementation("com.braintreepayments.api:paypal:5.10.0")
         implementation("com.braintreepayments.api:data-collector:5.8.0")
         implementation ("com.braintreepayments.api:card:5.8.0")
         implementation("com.braintreepayments.api:three-d-secure:5.8.0")
         implementation('androidx.appcompat:appcompat:1.7.0')
 
-        testImplementation("org.jetbrains.kotlin:kotlin-test")
+        testImplementation("org.jetbrains.kotlin:kotlin-test-junit")
+        testImplementation("org.robolectric:robolectric:4.14.1")
         testImplementation("org.mockito:mockito-core:5.0.0")
     }
 
     testOptions {
         unitTests.all {
-            useJUnitPlatform()
+            useJUnit()
 
             testLogging {
                events "passed", "skipped", "failed", "standardOut", "standardError"
