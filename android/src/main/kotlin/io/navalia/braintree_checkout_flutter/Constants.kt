@@ -3,6 +3,9 @@ package io.navalia.braintree_checkout_flutter
 object Constants {
     const val VENMO_PAYMENT_METHOD_KEY = "venmoPayment"
     const val PAYPAL_PAYMENT_METHOD_KEY = "paypalPayment"
+    const val PAYPAL_CHECKOUT_METHOD_KEY = "paypalCheckoutPayment"
+    const val PAYPAL_CHECKOUT_REQUEST_CODE = 1004
+    const val PAYPAL_CHECKOUT_ERROR_CODE = "paypalCheckoutErrorCode"
     const val GET_DATA = "getData"
     const val IS_VENMO_APP_INSTALLED = "isVenmoAppInstalled"
     const val TOKENIZE_CARD_METHOD_KEY = "tokenizeCard"

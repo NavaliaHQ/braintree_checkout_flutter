@@ -2,8 +2,23 @@
   package="io.navalia.braintree_checkout_flutter">
     <queries>
         <package android:name="com.venmo" />
+        <package android:name="com.paypal.android.p2pmobile" />
     </queries>
     <application>
+        <activity
+            android:name=".PayPalCheckoutActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Light.NoTitleBar"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${applicationId}.paypal.checkout" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".VenmoActivity"
             android:exported="true"
