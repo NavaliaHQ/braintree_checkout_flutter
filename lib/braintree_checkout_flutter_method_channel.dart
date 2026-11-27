@@ -51,10 +51,13 @@ class MethodChannelBraintreeCheckoutFlutter
   Future<PayPalAccountNonce?> paypalCheckoutPayment(
     PayPalCheckoutRequest request,
   ) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.iOS &&
+            defaultTargetPlatform != TargetPlatform.android)) {
       throw PlatformException(
         code: 'unsupported_platform',
-        message: 'PayPal Checkout is currently supported only on iOS.',
+        message:
+            'PayPal Checkout is currently supported only on iOS and Android.',
       );
     }
     try {
