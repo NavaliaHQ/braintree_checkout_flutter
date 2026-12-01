@@ -8,14 +8,6 @@ import BraintreePayPal
 import Braintree
 #endif
 
-func runOnPayPalMainThread(_ action: @escaping () -> Void) {
-    if Thread.isMainThread {
-        action()
-    } else {
-        DispatchQueue.main.async(execute: action)
-    }
-}
-
 final class PayPalCheckoutHandler {
     private let clientFactory: (String, URL?) -> PayPalCheckoutTokenizing?
     private let returnURLHandler: (URL) -> Bool
@@ -46,7 +38,7 @@ final class PayPalCheckoutHandler {
     }
 
     func handle(arguments: Any?, result: @escaping FlutterResult) {
-        runOnPayPalMainThread { self.start(arguments: arguments, result: result) }
+        runOnMainThread { self.start(arguments: arguments, result: result) }
     }
 
     private func start(arguments: Any?, result: @escaping FlutterResult) {
@@ -76,7 +68,7 @@ final class PayPalCheckoutHandler {
         activeClient = client
         activeReturnURL = universalLink?.appendingPathComponent("braintreeAppSwitchPayPal")
         client.tokenize(request) { [weak self] account, error in
-            runOnPayPalMainThread {
+            runOnMainThread {
                 guard let self, self.activeOperation == operation else { return }
                 if universalLink != nil, let error,
                    (error as NSError).domain == BTPayPalError.errorDomain,

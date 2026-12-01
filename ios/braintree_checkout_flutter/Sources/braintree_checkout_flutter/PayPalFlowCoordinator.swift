@@ -20,7 +20,7 @@ final class PayPalFlowCoordinator {
     }
 
     func handleCheckout(arguments: Any?, result: @escaping FlutterResult) {
-        runOnPayPalMainThread {
+        runOnMainThread {
             self.start(result: result) { completion in
                 self.checkoutHandler.handle(arguments: arguments, result: completion)
             }
@@ -28,7 +28,7 @@ final class PayPalFlowCoordinator {
     }
 
     func handleVault(arguments: Any?, result: @escaping FlutterResult) {
-        runOnPayPalMainThread {
+        runOnMainThread {
             guard arguments is [String: Any] else {
                 result(FlutterError(code: Constants.ERROR_KEY, message: "Invalid PayPal Vault arguments.", details: nil))
                 return
@@ -47,7 +47,7 @@ final class PayPalFlowCoordinator {
         let operation = UUID()
         activeOperation = operation
         action { [weak self] response in
-            runOnPayPalMainThread {
+            runOnMainThread {
                 guard let self, self.activeOperation == operation else { return }
                 self.activeOperation = nil
                 result(response)
