@@ -14,14 +14,15 @@ void main() {
   });
 
   test('should decode nonce when optional fields are absent or null', () {
-    for (final nonceJson in [
+    final nonces = [
       PayPalAccountNonceFactory.json(),
       {
         ...PayPalAccountNonceFactory.json(),
         'payerId': null,
         'billingAddress': null,
       },
-    ]) {
+    ];
+    for (final nonceJson in nonces) {
       final accountNonce = PayPalAccountNonce.fromJson(nonceJson);
       expect(accountNonce.nonce, 'test-nonce');
       expect(accountNonce.isDefault, isFalse);
@@ -31,10 +32,11 @@ void main() {
   });
 
   test('should reject payload when required fields are invalid', () {
-    for (final nonceJson in [
+    final nonces = [
       {...PayPalAccountNonceFactory.json(), 'nonce': null},
       {...PayPalAccountNonceFactory.json(), 'isDefault': 'false'},
-    ]) {
+    ];
+    for (final nonceJson in nonces) {
       expect(
         () => PayPalAccountNonce.fromJson(nonceJson),
         throwsA(isA<TypeError>()),

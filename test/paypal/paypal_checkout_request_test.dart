@@ -59,7 +59,8 @@ void main() {
     );
   });
 
-  for (final amount in ['0', '0.00', '10', '10.00', '9999999.99']) {
+  final validAmounts = ['0', '0.00', '10', '10.00', '9999999.99'];
+  for (final amount in validAmounts) {
     test('should preserve amount when valid input is $amount', () {
       final checkoutRequest = PayPalCheckoutRequestFactory.create(
         amount: amount,
@@ -69,7 +70,7 @@ void main() {
     });
   }
 
-  for (final amount in [
+  final invalidAmounts = [
     '',
     '-1',
     '1,00',
@@ -82,7 +83,8 @@ void main() {
     '1.000',
     '10000000',
     '.00',
-  ]) {
+  ];
+  for (final amount in invalidAmounts) {
     test(
       'should reject amount when input is ${amount.replaceAll('\n', r'\n')}',
       () {
