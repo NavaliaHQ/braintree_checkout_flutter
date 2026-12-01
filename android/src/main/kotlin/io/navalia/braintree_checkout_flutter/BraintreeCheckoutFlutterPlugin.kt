@@ -25,6 +25,14 @@ class BraintreeCheckoutFlutterPlugin : FlutterPlugin, MethodCallHandler, Activit
     private lateinit var channel: MethodChannel
     private var activity: Activity? = null
     private var pendingResult: Result? = null
+    private var checkoutResult: Result? = null
+    private var vaultInProgress = false
+    private var activityBinding: ActivityPluginBinding? = null
+    private val activityResultListener = io.flutter.plugin.common.PluginRegistry.ActivityResultListener { requestCode, resultCode, data ->
+        onActivityResult(requestCode, resultCode, data)
+        requestCode in listOf(Constants.VENMO_REQUEST_CODE, Constants.PAYPAL_REQUEST_CODE,
+            Constants.THREE_D_SECURE_REQUEST_CODE, Constants.PAYPAL_CHECKOUT_REQUEST_CODE)
+    }
     private lateinit var context: Context
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -44,7 +52,13 @@ class BraintreeCheckoutFlutterPlugin : FlutterPlugin, MethodCallHandler, Activit
                 )
             }
 
+            Constants.PAYPAL_CHECKOUT_METHOD_KEY -> startPayPalCheckout(call.arguments, result)
+
             Constants.PAYPAL_PAYMENT_METHOD_KEY -> {
+                if (checkoutResult != null || vaultInProgress) {
+                    result.error("payment_in_progress", "A PayPal payment is already in progress.", null)
+                    return
+                }
                 val arguments = call.arguments as? Map<String, Any> ?: emptyMap()
                 startActivity(
                     PayPalActivity::class.java,
@@ -97,12 +111,74 @@ class BraintreeCheckoutFlutterPlugin : FlutterPlugin, MethodCallHandler, Activit
         val intent = Intent(activity, activityClass)
         IntentUtils.putArguments(intent, arguments)
         pendingResult = result
-        activity!!.startActivityForResult(intent, activityRequestCode)
+        if (activityRequestCode == Constants.PAYPAL_REQUEST_CODE) vaultInProgress = true
+        try {
+            activity!!.startActivityForResult(intent, activityRequestCode)
+        } catch (_: Exception) {
+            pendingResult = null
+            if (activityRequestCode == Constants.PAYPAL_REQUEST_CODE) vaultInProgress = false
+            result.error(Constants.ERROR_KEY, "Unable to open payment activity.", null)
+        }
+    }
+
+    private fun startPayPalCheckout(arguments: Any?, result: Result) {
+        if (checkoutResult != null || vaultInProgress) {
+            result.error("payment_in_progress", "A PayPal payment is already in progress.", null)
+            return
+        }
+        if (PayPalCheckoutOptions.from(arguments) == null) {
+            result.error("invalid_arguments", "Invalid PayPal Checkout request.", null)
+            return
+        }
+        val host = activity
+        if (host == null) {
+            result.error(Constants.ERROR_KEY, "Activity is not available", null)
+            return
+        }
+        val intent = Intent(host, PayPalCheckoutActivity::class.java)
+        @Suppress("UNCHECKED_CAST")
+        IntentUtils.putArguments(intent, arguments as Map<String, Any>)
+        checkoutResult = result
+        try {
+            host.startActivityForResult(intent, Constants.PAYPAL_CHECKOUT_REQUEST_CODE)
+        } catch (_: Exception) {
+            checkoutResult = null
+            result.error(Constants.ERROR_KEY, "PayPal Checkout failed.", null)
+        }
     }
 
     fun onActivityResult(requestCode: Int, resultCode: Int, intent: Intent?) {
+        if (requestCode == Constants.PAYPAL_CHECKOUT_REQUEST_CODE) {
+            val result = checkoutResult ?: return
+            checkoutResult = null
+            val nonce = intent?.getStringExtra(Constants.NONCE_KEY)
+            if (resultCode == RESULT_OK && !nonce.isNullOrBlank()) {
+                result.success(nonce)
+            } else {
+                val code = intent?.getStringExtra(Constants.PAYPAL_CHECKOUT_ERROR_CODE)
+                    ?: if (resultCode == Activity.RESULT_CANCELED && intent == null) Constants.CANCELED_KEY else Constants.ERROR_KEY
+                val message = when (code) {
+                    Constants.CANCELED_KEY -> "Payment was canceled."
+                    "invalid_arguments" -> "Invalid PayPal Checkout request."
+                    else -> "PayPal Checkout failed."
+                }
+                result.error(code, message, null)
+            }
+            return
+        }
+        if (requestCode == Constants.PAYPAL_REQUEST_CODE) {
+            vaultInProgress = false
+            val result = pendingResult
+            pendingResult = null
+            when {
+                resultCode == RESULT_OK && intent != null -> result?.success(intent.getStringExtra(Constants.NONCE_KEY))
+                intent?.getStringExtra(Constants.ERROR_KEY) != null ->
+                    result?.error(Constants.ERROR_KEY, intent.getStringExtra(Constants.ERROR_KEY), null)
+                else -> result?.success(null)
+            }
+            return
+        }
         if (requestCode == Constants.VENMO_REQUEST_CODE
-            || requestCode == Constants.PAYPAL_REQUEST_CODE
             || requestCode == Constants.THREE_D_SECURE_REQUEST_CODE
         ) {
             when {
@@ -136,20 +212,20 @@ class BraintreeCheckoutFlutterPlugin : FlutterPlugin, MethodCallHandler, Activit
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding.activity
-        binding.addActivityResultListener { requestCode, resultCode, data ->
-            onActivityResult(requestCode, resultCode, data)
-            true
-        }
+        activityBinding = binding
+        binding.addActivityResultListener(activityResultListener)
     }
 
     override fun onDetachedFromActivity() {
+        activityBinding?.removeActivityResultListener(activityResultListener)
+        activityBinding = null
         activity = null
     }
 
-    override fun onDetachedFromActivityForConfigChanges() {}
+    override fun onDetachedFromActivityForConfigChanges() = onDetachedFromActivity()
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
-        activity = binding.activity
+        onAttachedToActivity(binding)
     }
 
     private fun collectDeviceData(arguments: Map<String, Any>, result: Result) {
