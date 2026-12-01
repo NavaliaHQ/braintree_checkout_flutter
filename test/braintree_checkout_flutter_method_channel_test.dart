@@ -100,11 +100,13 @@ void main() {
             PayPalCheckoutRequestFactory.create(amount: '-1'),
           ),
           throwsA(
-            isA<PlatformException>().having(
-              (error) => error.code,
-              'code',
-              'invalid_arguments',
-            ),
+            isA<PlatformException>()
+                .having((error) => error.code, 'code', 'invalid_arguments')
+                .having(
+                  (error) => error.message,
+                  'message',
+                  'Invalid PayPal Checkout request: amount must contain up to seven digits and zero or two decimal places',
+                ),
           ),
         );
         expect(invocationCount, 0);
