@@ -62,10 +62,10 @@ class MethodChannelBraintreeCheckoutFlutter
     }
     try {
       request.validate();
-    } on ArgumentError {
+    } on ArgumentError catch (error) {
       throw PlatformException(
         code: 'invalid_arguments',
-        message: 'Invalid PayPal Checkout request.',
+        message: 'Invalid PayPal Checkout request: ${error.message}',
       );
     }
 
