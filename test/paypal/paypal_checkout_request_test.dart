@@ -4,6 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 import '../factories/paypal_checkout_request_factory.dart';
 
 void main() {
+  test('should default to no user location consent for checkout', () {
+    const request = PayPalCheckoutRequest(
+      token: 'client-token',
+      amount: '29.90',
+      currencyCode: 'USD',
+    );
+
+    expect(request.toJson()['hasUserLocationConsent'], false);
+  });
+
+  test('should forward explicit user location consent for checkout', () {
+    const request = PayPalCheckoutRequest(
+      token: 'client-token',
+      amount: '29.90',
+      currencyCode: 'USD',
+      hasUserLocationConsent: true,
+    );
+
+    expect(request.toJson()['hasUserLocationConsent'], true);
+  });
+
   test('should serialize disabled App Switch and its return link', () {
     const request = PayPalCheckoutRequest(
       token: 'client-token',
@@ -26,6 +47,7 @@ void main() {
     expect(checkoutRequest.userAction, PayPalCheckoutUserAction.none);
     expect(checkoutRequest.toJson(), {
       'token': 'client-token',
+      'hasUserLocationConsent': false,
       'amount': '29.90',
       'currencyCode': 'USD',
       'paymentIntent': 'authorize',
@@ -43,6 +65,7 @@ void main() {
     );
     expect(checkoutRequest.toJson(), {
       'token': 'client-token',
+      'hasUserLocationConsent': false,
       'amount': '29.90',
       'currencyCode': 'USD',
       'displayName': 'Store',

@@ -16,6 +16,26 @@ class PayPalCheckoutOptionsTest {
         "paymentIntent" to "sale", "userAction" to "payNow"
     )
 
+    @Test fun `checkout does not claim location consent when absent`() {
+        val request = PayPalCheckoutOptions.from(arguments)!!.makeRequest()
+
+        assertFalse(request.hasUserLocationConsent)
+    }
+
+    @Test fun `checkout forwards explicit location consent`() {
+        for (consent in listOf(true, false)) {
+            val request = PayPalCheckoutOptions.from(
+                arguments + ("hasUserLocationConsent" to consent)
+            )!!.makeRequest()
+
+            assertEquals(consent, request.hasUserLocationConsent)
+        }
+    }
+
+    @Test fun `checkout rejects invalid location consent`() {
+        assertNull(PayPalCheckoutOptions.from(arguments + ("hasUserLocationConsent" to "true")))
+    }
+
     @Test fun `checkout maps approval options without enabling vault shipping or pay later`() {
         val options = PayPalCheckoutOptions.from(arguments + mapOf(
             "universalLink" to "https://merchant.example/paypal",

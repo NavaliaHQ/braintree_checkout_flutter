@@ -33,7 +33,7 @@ internal class PayPalCheckoutOptions private constructor(
 
     fun makeRequest(appLinkAvailable: Boolean = appLink != null) = PayPalCheckoutRequest(
         amount = arguments["amount"] as String,
-        hasUserLocationConsent = true,
+        hasUserLocationConsent = arguments["hasUserLocationConsent"] as? Boolean ?: false,
         currencyCode = arguments["currencyCode"] as String,
         intent = when (arguments["paymentIntent"]) {
             "sale" -> PayPalPaymentIntent.SALE
@@ -63,6 +63,7 @@ internal class PayPalCheckoutOptions private constructor(
             if (args["paymentIntent"] !in listOf("authorize", "sale", "order") ||
                 args["userAction"] !in listOf("none", "payNow")) return null
             if (args.containsKey("enablePayPalAppSwitch") && args["enablePayPalAppSwitch"] !is Boolean) return null
+            if (args.containsKey("hasUserLocationConsent") && args["hasUserLocationConsent"] !is Boolean) return null
             for (key in listOf("userAuthenticationEmail", "displayName", "merchantAccountId")) {
                 if (args.containsKey(key) && (args[key] !is String || (args[key] as String).isBlank())) return null
             }
