@@ -10,6 +10,7 @@ class PayPalCheckoutRequest {
     required this.token,
     required this.amount,
     required this.currencyCode,
+    this.hasUserLocationConsent = false,
     this.enablePayPalAppSwitch = true,
     this.universalLink,
     this.userAuthenticationEmail,
@@ -20,6 +21,11 @@ class PayPalCheckoutRequest {
   });
 
   final String token;
+
+  /// Whether the Android app has obtained consent to collect location data.
+  /// Defaults to false; only pass true after the app obtains consent.
+  /// The iOS SDK manages location permission separately.
+  final bool hasUserLocationConsent;
 
   /// Attempts PayPal App Switch when configured and available.
   /// Otherwise uses the existing web authentication session.
@@ -77,6 +83,7 @@ class PayPalCheckoutRequest {
 
   Map<String, dynamic> toJson() => {
     'token': token,
+    'hasUserLocationConsent': hasUserLocationConsent,
     'enablePayPalAppSwitch': enablePayPalAppSwitch,
     if (universalLink != null) 'universalLink': universalLink,
     if (userAuthenticationEmail != null)

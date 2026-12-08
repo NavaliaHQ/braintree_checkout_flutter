@@ -188,6 +188,11 @@ result/error contract as iOS. `sale` maps to `SALE`, `authorize` to `AUTHORIZE`,
 `order` to `ORDER`, and `payNow` to `USER_ACTION_COMMIT`. It does not request a
 billing agreement, shipping collection or Pay Later.
 
+On Android, `hasUserLocationConsent` defaults to `false`. Set it to `true` in
+`PayPalCheckoutRequest` only after your app has obtained the buyer's consent
+to collect location data. This option is used only by Android Checkout; iOS
+manages location permission through the operating system.
+
 Pass your Android HTTPS App Link in `universalLink` (the existing cross-platform
 field). Supply `userAuthenticationEmail` when available. The link is passed to
 Braintree exactly as supplied, without the legacy Vault `.paypal` suffix. Use a dedicated path,
