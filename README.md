@@ -30,7 +30,7 @@ Add the dependency in your `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  braintree_checkout_flutter: ^<latest_version>
+  braintree_checkout_flutter: ^3.0.0
 ````
 
 Then run:

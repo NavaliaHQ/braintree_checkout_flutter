@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'braintree_checkout_flutter'
-  s.version          = '2.1.0'
+  s.version          = '3.0.0'
   s.summary          = 'Flutter plugin for Braintree PayPal, Venmo, card tokenization and 3D Secure.'
   s.description      = <<-DESC
 Flutter plugin for Braintree PayPal, Venmo, card tokenization and 3D Secure.
