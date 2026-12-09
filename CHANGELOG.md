@@ -1,11 +1,15 @@
-## Unreleased
+## 3.0.0
 
-- Add iOS PayPal One-Time Checkout through `paypalCheckoutPayment` and the typed
-  `PayPalCheckoutRequest`, intent and user-action enums.
-- Add `paypalVaultPayment` as an explicit alias for the existing Vault API.
-- Preserve legacy contracts and reject OTC on unsupported platforms without fallback.
-- Handle OTC cancellation, input validation, nullable payer details and concurrent
-  PayPal operations; add Dart and iOS regression tests.
+- Add PayPal One-Time Checkout on iOS and Android through `paypalCheckoutPayment`,
+  with a typed `PayPalCheckoutRequest`, intent and user-action enums.
+- Add PayPal App Switch with web fallback on both platforms, including return-link
+  configuration, optional buyer email and explicit location consent on Android.
+- Add `paypalVaultPayment` as an explicit alias for the existing Vault API and
+  deprecate `paypalPayment`; preserve existing Vault behavior.
+- Validate checkout requests and handle cancellation, nullable payer details and
+  concurrent PayPal operations without falling back to Vault.
+- Add Swift Package Manager support for iOS and regression tests for Dart, iOS
+  and Android checkout flows.
 
 ## 2.0.0
 
